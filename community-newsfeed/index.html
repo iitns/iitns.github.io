@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI로 만든 커뮤니티 뉴스 피드</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/theme/black.min.css">
+<style>
+  :root {
+    --navy:   #1A2E4A;
+    --blue:   #2563EB;
+    --lblue:  #3B82F6;
+    --accent: #F59E0B;
+    --white:  #FFFFFF;
+    --light:  #F1F5F9;
+    --gray:   #94A3B8;
+    --dgray:  #334155;
+    --dark:   #0F172A;
+    --green:  #10B981;
+    --purple: #8B5CF6;
+    --red:    #E11D48;
+  }
+
+  .reveal { font-family: 'Segoe UI', 'Noto Sans KR', sans-serif; }
+  .reveal .slides section { padding: 0; text-align: left; }
+  .reveal h1, .reveal h2, .reveal h3 { text-transform: none; letter-spacing: -0.02em; }
+
+  /* ── Top accent bar ── */
+  .top-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 6px; background: var(--blue);
+  }
+  .bottom-bar {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 6px; background: var(--accent);
+  }
+
+  /* ── Slide header ── */
+  .slide-header {
+    padding: 18px 40px 10px;
+    border-bottom: 1px solid #E2E8F0;
+    margin-bottom: 16px;
+  }
+  .slide-header h2 {
+    font-size: 1.55em !important;
+    color: var(--dark) !important;
+    margin: 0 0 4px !important;
+    font-weight: 700;
+  }
+  .slide-header .subtitle {
+    font-size: 0.72em;
+    color: var(--gray);
+    margin: 0;
+  }
+
+  /* ── Screenshot placeholder ── */
+  .screenshot-box {
+    background: #1E293B;
+    border: 1.5px solid var(--blue);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--gray);
+    font-size: 0.55em;
+    text-align: center;
+    gap: 8px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+    overflow: hidden;
+    position: relative;
+  }
+  .screenshot-box .ss-icon { font-size: 2.2em; opacity: 0.5; }
+  .screenshot-box .ss-label { font-size: 1.1em; opacity: 0.8; }
+  .screenshot-box .ss-url { font-size: 0.95em; color: var(--lblue); opacity: 0.9; }
+  /* Replace this with an actual <img> when you have the screenshot */
+  .screenshot-box img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--light);
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 8px 14px;
+    font-weight: 700;
+    color: #fff;
+    font-size: 0.68em;
+  }
+  .card-body { padding: 10px 14px; }
+  .card-body ul { margin: 0; padding-left: 1.2em; }
+  .card-body li {
+    font-size: 0.6em;
+    color: var(--dgray);
+    margin-bottom: 5px;
+    line-height: 1.4;
+  }
+
+  /* ── Feature rows ── */
+  .feature-row {
+    display: flex;
+    align-items: center;
+    background: var(--light);
+    border: 1px solid #E2E8F0;
+    border-left: 4px solid var(--blue);
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-bottom: 7px;
+    font-size: 0.6em;
+    color: var(--dgray);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .feature-row.purple { border-left-color: var(--purple); }
+  .feature-row.green  { border-left-color: var(--green); }
+  .feature-row.accent { border-left-color: var(--accent); }
+
+  /* ── Infra boxes ── */
+  .infra-box {
+    border-radius: 10px;
+    padding: 16px 14px;
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+  }
+  .infra-box h3 {
+    font-size: 0.75em !important;
+    margin: 0 0 6px !important;
+    color: #fff !important;
+    font-weight: 700;
+  }
+  .infra-box hr { border-color: rgba(255,255,255,0.25); margin: 8px 0; }
+  .infra-box ul { margin: 0; padding-left: 1.1em; }
+  .infra-box li { font-size: 0.55em; margin-bottom: 4px; opacity: 0.9; line-height: 1.4; }
+
+  /* ── Step cards ── */
+  .step-card {
+    border-radius: 8px;
+    padding: 10px 8px;
+    color: #fff;
+    text-align: center;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+  }
+  .step-card .step-num {
+    font-size: 1.6em;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .step-card .step-title {
+    font-size: 0.58em;
+    font-weight: 700;
+    margin: 6px 0 4px;
+    border-top: 1px solid rgba(255,255,255,0.3);
+    padding-top: 6px;
+  }
+  .step-card .step-desc {
+    font-size: 0.5em;
+    opacity: 0.85;
+    line-height: 1.4;
+  }
+
+  /* ── DAG node ── */
+  .dag-node {
+    border-radius: 6px;
+    padding: 6px 10px;
+    color: #fff;
+    font-size: 0.5em;
+    font-weight: 700;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    white-space: nowrap;
+  }
+  .dag-arrow {
+    display: flex;
+    align-items: center;
+    color: var(--gray);
+    font-size: 1.2em;
+    padding: 0 4px;
+  }
+
+  /* ── Before/After ── */
+  .ba-row {
+    display: grid;
+    grid-template-columns: 100px 1fr 30px 1fr;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .ba-label {
+    border-radius: 6px;
+    padding: 8px 6px;
+    color: #fff;
+    font-size: 0.55em;
+    font-weight: 700;
+    text-align: center;
+  }
+  .ba-box {
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 0.55em;
+    line-height: 1.5;
+  }
+  .ba-before { background: #FEF2F2; border: 1px solid #FECACA; color: var(--dgray); }
+  .ba-after  { background: #F0FDF4; border: 1px solid #BBF7D0; color: var(--dgray); }
+  .ba-tag { font-weight: 700; display: block; margin-bottom: 3px; }
+  .ba-before .ba-tag { color: #DC2626; }
+  .ba-after  .ba-tag { color: #16A34A; }
+
+  /* ── Code block ── */
+  .code-block {
+    background: var(--dark);
+    border: 1px solid var(--blue);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.52em;
+    line-height: 1.7;
+    color: var(--white);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+  }
+  .code-block .cmd { color: #10B981; }
+  .code-block .cmt { color: var(--gray); }
+  .code-block .kw  { color: #F59E0B; }
+
+  /* ── Tag chip ── */
+  .chip {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.55em;
+    font-weight: 700;
+    color: #fff;
+    margin: 3px;
+  }
+
+  /* ── Slide: Title ── */
+  .title-slide {
+    background: var(--dark) !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+    text-align: center;
+    padding: 30px !important;
+    position: relative;
+  }
+  .title-slide h1 {
+    font-size: 1.8em !important;
+    color: #fff !important;
+    margin-bottom: 12px !important;
+    line-height: 1.25;
+  }
+  .title-slide .title-sub {
+    font-size: 0.8em;
+    color: var(--gray);
+    margin-bottom: 24px;
+  }
+  .title-slide .chips { margin-bottom: 20px; }
+  .title-slide .site-link {
+    font-size: 0.7em;
+    color: var(--lblue);
+    text-decoration: none;
+  }
+
+  /* ── Closing slide ── */
+  .closing-slide {
+    background: var(--dark) !important;
+    padding: 30px !important;
+    position: relative;
+  }
+  .closing-slide h2 { color: #fff !important; }
+  .summary-row {
+    display: flex;
+    align-items: center;
+    background: rgba(37,99,235,0.12);
+    border: 1px solid rgba(59,130,246,0.3);
+    border-radius: 6px;
+    padding: 9px 14px;
+    margin-bottom: 8px;
+    font-size: 0.6em;
+    color: var(--white);
+    gap: 10px;
+  }
+  .summary-row .icon { font-size: 1.4em; }
+
+  /* White-bg slides */
+  .white-slide { background: #fff !important; }
+  .white-slide .reveal h2 { color: var(--dark) !important; }
+</style>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- ══════════════════════════════════════════════
+     SLIDE 1 — Title
+═══════════════════════════════════════════════ -->
+<section data-background-color="#0F172A">
+  <div class="title-slide">
+    <div class="top-bar"></div>
+    <h1>AI로 만든<br>커뮤니티 뉴스 피드</h1>
+    <p class="title-sub">Claude Code &amp; OpenAI Codex 활용 사례</p>
+    <div class="chips">
+      <span class="chip" style="background:var(--blue)">Claude Code</span>
+      <span class="chip" style="background:var(--purple)">OpenAI Codex</span>
+      <span class="chip" style="background:var(--green)">Kubernetes</span>
+      <span class="chip" style="background:var(--accent)">Airflow</span>
+      <span class="chip" style="background:#E11D48">Elasticsearch</span>
+    </div>
+    <a class="site-link" href="https://beobe.amolant.net" target="_blank">🔗 beobe.amolant.net</a>
+    <div class="bottom-bar"></div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     SLIDE 2 — 결과물: 웹사이트
+═══════════════════════════════════════════════ -->
+<section data-background-color="#ffffff">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <h2>결과물 — 커뮤니티 뉴스 피드 웹사이트</h2>
+    <p class="subtitle">SLR클럽 · 뽐뿌 · 웃대 · 루리웹 · 인벤 · 보배드림 실시간 수집</p>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:0 40px;">
+    <!-- Screenshot placeholder -->
+    <div class="screenshot-box" style="height:340px;">
+      <!-- Replace with: <img src="screenshot_main.png" alt="메인 페이지"> -->
+      <div class="ss-icon">🖼️</div>
+      <div class="ss-label">메인 페이지 스크린샷</div>
+      <div class="ss-url">beobe.amolant.net</div>
+    </div>
+    <!-- Features -->
+    <div style="display:flex;flex-direction:column;gap:8px;justify-content:center;">
+      <div class="feature-row">📰&nbsp; 6개 커뮤니티 최신 글 통합 조회</div>
+      <div class="feature-row">🏷️&nbsp; 카테고리별 탭 필터링</div>
+      <div class="feature-row">🕐&nbsp; 게시 시간 기준 정렬</div>
+      <div class="feature-row">📱&nbsp; 반응형 웹 디자인</div>
+      <div class="feature-row purple">🔍&nbsp; 키워드 검색 지원 (Elasticsearch)</div>
+    </div>
+  </div>
+  <p style="padding:8px 40px 0;font-size:0.5em;color:var(--lblue);">
+    <a href="https://beobe.amolant.net" target="_blank" style="color:var(--lblue);">🔗 https://beobe.amolant.net</a>
+  </p>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     SLIDE 3 — 검색 기능
+═══════════════════════════════════════════════ -->
+<section data-background-color="#ffffff">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <h2>결과물 — 키워드 검색</h2>
+    <p class="subtitle">Elasticsearch 기반 전문 검색</p>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:0 40px;">
+    <div class="screenshot-box" style="height:340px;">
+      <!-- Replace with: <img src="screenshot_search.png" alt="검색 결과"> -->
+      <div class="ss-icon">🔍</div>
+      <div class="ss-label">검색 결과 스크린샷</div>
+      <div class="ss-url">"AI" 검색 예시</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;justify-content:center;">
+      <div class="feature-row purple">🌐&nbsp; 전체 사이트 통합 검색</div>
+      <div class="feature-row purple">🏷️&nbsp; 사이트별 필터</div>
+      <div class="feature-row purple">🕐&nbsp; 게시 시간순 정렬</div>
+      <div class="feature-row purple">📄&nbsp; 페이지네이션</div>
+      <div class="feature-row purple">✨&nbsp; Term extract 옵션</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     SLIDE 4 — Airflow DAG
+═══════════════════════════════════════════════ -->
+<section data-background-color="#ffffff">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <h2>결과물 — 데이터 수집 파이프라인</h2>
+    <p class="subtitle">Apache Airflow · community_collect DAG</p>
+  </div>
+  <div style="padding:0 40px;">
+    <div class="screenshot-box" style="height:240px;margin-bottom:16px;">
+      <!-- Replace with: <img src="screenshot_dag.png" alt="Airflow DAG"> -->
+      <div class="ss-icon">⚙️</div>
+      <div class="ss-label">Airflow DAG 스크린샷 (community_collect)</div>
+    </div>
+    <!-- DAG flow -->
+    <div style="display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:nowrap;overflow-x:auto;">
+      <div class="dag-node" style="background:var(--green)">report_start</div>
+      <div class="dag-arrow">→</div>
+      <div class="dag-node" style="background:var(--blue)">collect_*<br><span style="font-size:0.85em;opacity:0.8">(6개 사이트)</span></div>
+      <div class="dag-arrow">→</div>
+      <div class="dag-node" style="background:var(--accent);color:#000">purge_removed<br>_sites</div>
+      <div class="dag-arrow">→</div>
+      <div class="dag-node" style="background:var(--purple)">cleanup<br>_titles</div>
+      <div class="dag-arrow">→</div>
+      <div class="dag-node" style="background:#E11D48">index<br>_to_es</div>
+      <div class="dag-arrow">→</div>
+      <div class="dag-node" style="background:var(--green)">rebuild<br>_cache</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     SLIDE 5 — Elasticsearch Console
+═══════════════════════════════════════════════ -->
+<section data-background-color="#ffffff">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <h2>결과물 — Elasticsearch 검색 엔진</h2>
+    <p class="subtitle">Dev Tools Console · community_articles 인덱스</p>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:0 40px;">
+    <div class="screenshot-box" style="height:330px;">
+      <!-- Replace with: <img src="screenshot_es.png" alt="ES Console"> -->
+      <div class="ss-icon">📊</div>
+      <div class="ss-label">ES Dev Tools Console 스크린샷</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="code-block">
+<span class="cmd">GET</span> /community_articles/_search
+{
+  <span class="kw">"query"</span>: {
+    <span class="kw">"match"</span>: {
+      <span class="kw">"title"</span>: <span style="color:#F59E0B">"AI"</span>
+    }
+  }
+}
+      </div>
+      <div class="card">
+        <div class="card-header" style="background:var(--green)">📋 응답 결과</div>
+        <div class="card-body">
+          <ul style="list-style:none;padding:0;margin:0;">
+            <li style="font-size:0.62em;color:var(--dgray);margin-bottom:6px;">✅  200 OK · 13ms</li>
+            <li style="font-size:0.62em;color:var(--dgray);margin-bottom:6px;">💡  156개 문서 검색</li>
+            <li style="font-size:0.62em;color:var(--dgray);margin-bottom:6px;">📌  max_score: 7.67</li>
+            <li style="font-size:0.62em;color:var(--dgray)">🗂️  community_articles.20260429 인덱스</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     SLIDE 6 — 인프라 구성
+═══════════════════════════════════════════════ -->
+<section data-background-color="#ffffff">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <h2>인프라 구성</h2>
+    <p class="subtitle">Homelab + GCP + GitHub</p>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;padding:0 40px;">
+    <div class="infra-box" style="background:var(--navy);">
+      <h3>🏠 Homelab<br>Ubuntu Server</h3>
+      <hr>
+      <ul>
+        <li>k3s (Kubernetes)</li>
+        <li>Apache Airflow</li>
+        <li>PostgreSQL</li>
+        <li>Redis Cache</li>
+        <li>Elasticsearch</li>
+        <li>community-web</li>
+        <li>Webhook 서버</li>
+      </ul>
+    </div>
+    <div class="infra-box" style="background:#1565C0;">
+      <h3>☁️ GCP<br>Free VM</h3>
+      <hr>
+      <ul>
+        <li>Uptime Kuma</li>
+        <li>헬스체크 모니터링</li>
+        <li>장애 알림</li>
+      </ul>
+    </div>
+    <div class="infra-box" style="background:var(--dgray);">
+      <h3>🐙 GitHub</h3>
+      <hr>
+      <ul>
+        <li><a href="https://github.com/iitns/k8s-manifests" style="color:#93C5FD">k8s-manifests repo</a></li>
+        <li>DAGs repo</li>
+        <li>Frontend repo</li>
+        <li>Webhook 자동화</li>
+        <li>GitHub Actions</li>
+      </ul>
+    </div>
+  </div>
+  <p style="text-align:center;font-size:0.52em;color:var(--gray);margin-top:10px;padding:0 40px;">
+    🔒 Tailscale VPN으로 서버 간 내부 통신 보안
+  </p>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     SLIDE 7 — Kubernetes (k3s)
+═══════════════════════════════════════════════ -->
+<section data-background-color="#ffffff">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <h2>Kubernetes (k3s)</h2>
+    <p class="subtitle">컨테이너 오케스트레이션 플랫폼</p>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:0 40px;">
+    <div class="card">
+      <div class="card-header" style="background:var(--blue)">⚓ Kubernetes란?</div>
+      <div class="card-body">
+        <ul>
+          <li>컨테이너화된 앱을 자동으로 배포·확장·관리</li>
+          <li>서비스 장애 시 자동 재시작</li>
+          <li>선언형 설정 (YAML manifest)</li>
+          <li>k3s: 경량화 버전 — 홈랩·엣지 최적화</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header" style="background:var(--navy)">🚀 Homelab에서 실행 중인 서비스</div>
+      <div class="card-body" style="padding:10px 10px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <div style="background:var(--accent);color:#000;border-radius:5px;padding:5px 8px;font-size:0.58em;font-weight:700;text-align:center;">Apache Airflow</div>
+          <div style="background:var(--blue);color:#fff;border-radius:5px;padding:5px 8px;font-size:0.58em;font-weight:700;text-align:center;">PostgreSQL</div>
+          <div style="background:var(--green);color:#fff;border-radius:5px;padding:5px 8px;font-size:0.58em;font-weight:700;text-align:center;">Redis Cache</div>
+          <div style="background:var(--purple);color:#fff;border-radius:5px;padding:5px 8px;font-size:0.58em;font-weight:700;text-align:center;">Elasticsearch</div>
+          <div style="background:#E11D48;color:#fff;border-radius:5px;padding:5px 8px;font-size:0.58em;font-weight:700;text-align:center;">community-web</div>
+          <div style="background:var(--dgray);color:#fff;border-radius:5px;padding:5px 8px;font-size:0.58em;font-weight:700;text-align:center;">Webhook 서버</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p style="padding:8px 40px 0;font-size:0.5em;color:var(--lblue);">
+    <a href="https://github.com/iitns/k8s-manifests" target="_blank" style="color:var(--lblue);">
+      🔗 github.com/iitns/k8s-manifests
+    </a>
+  </p>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     SLIDE 8 — Uptime Kuma
+═══════════════════════════════════════════════ -->
+<section data-background-color="#ffffff">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <h2>Uptime Kuma</h2>
+    <p class="subtitle">GCP VM에서 운용 중인 헬스체크 모니터링</p>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:0 40px;">
+    <div class="card">
+      <div class="card-header" style="background:var(--green)">📡 Uptime Kuma란?</div>
+      <div class="card-body">
+        <ul>
+          <li>오픈소스 서비스 모니터링 도구</li>
+          <li>HTTP / TCP / DNS 헬스체크</li>
+          <li>장애 발생 시 알림 (Telegram 등)</li>
+          <li>직관적인 대시보드 UI</li>
+          <li>Self-hosted (GCP 무료 VM 활용)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header" style="background:var(--navy)">🎯 모니터링 대상</div>
+      <div class="card-body" style="padding:10px;">
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          <div style="display:flex;align-items:center;background:var(--light);border-left:4px solid var(--green);border-radius:4px;padding:7px 10px;gap:10px;">
+            <span style="font-size:0.6em;font-weight:700;color:var(--dgray);min-width:90px;">Airflow DAG</span>
+            <span style="font-size:0.55em;color:var(--gray);">스케줄 실행 상태 확인</span>
+          </div>
+          <div style="display:flex;align-items:center;background:var(--light);border-left:4px solid var(--green);border-radius:4px;padding:7px 10px;gap:10px;">
+            <span style="font-size:0.6em;font-weight:700;color:var(--dgray);min-width:90px;">community-web</span>
+            <span style="font-size:0.55em;color:var(--gray);">프론트엔드 응답 확인</span>
+          </div>
+          <div style="display:flex;align-items:center;background:var(--light);border-left:4px solid var(--green);border-radius:4px;padding:7px 10px;gap:10px;">
+            <span style="font-size:0.6em;font-weight:700;color:var(--dgray);min-width:90px;">Elasticsearch</span>
+            <span style="font-size:0.55em;color:var(--gray);">검색 엔진 상태 확인</span>
+          </div>
+          <div style="display:flex;align-items:center;background:var(--light);border-left:4px solid var(--green);border-radius:4px;padding:7px 10px;gap:10px;">
+            <span style="font-size:0.6em;font-weight:700;color:var(--dgray);min-width:90px;">Redis Cache</span>
+            <span style="font-size:0.55em;color:var(--gray);">캐시 서버 상태 확인</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     SLIDE 9 — Claude Code 역할
+═══════════════════════════════════════════════ -->
+<section data-background-color="#ffffff">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <h2>Claude Code 역할</h2>
+    <p class="subtitle">인프라 설계 · 구축 · 자동화</p>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 40px;">
+    <div class="card"><div class="card-header" style="background:var(--navy)">🗺️ 인프라 설계</div><div class="card-body"><ul><li>서버별 역할 분담 설계</li><li>CLAUDE.md로 세션 분리</li><li>세션별 독립 작업 관리</li></ul></div></div>
+    <div class="card"><div class="card-header" style="background:var(--blue)">🏠 Homelab 구축</div><div class="card-body"><ul><li>Airflow K8s 배포</li><li>PostgreSQL · Redis · ES 설정</li><li>Headscale VPN 구축</li></ul></div></div>
+    <div class="card"><div class="card-header" style="background:var(--purple)">🤖 GitHub 자동화</div><div class="card-body"><ul><li>DAG repo 초기 설정</li><li>Webhook 서버 구현</li><li>GitHub Actions 설정</li></ul></div></div>
+    <div class="card"><div class="card-header" style="background:var(--green)">🔑 Secret 관리</div><div class="card-body"><ul><li>K8s Secret에 안전 저장</li><li>콘솔 비노출 파이프 재사용</li><li>환경별 분리 관리</li></ul></div></div>
+    <div class="card"><div class="card-header" style="background:var(--accent);color:#000">🌐 Frontend 기반</div><div class="card-body"><ul><li>community-web repo 초기화</li><li>K8s 배포 설정</li><li>자동 배포 파이프라인</li></ul></div></div>
+    <div class="card"><div class="card-header" style="background:#E11D48">🔒 Tailscale VPN</div><div class="card-body"><ul><li>Headscale 서버 설치</li><li>각 서버에 클라이언트 설치</li><li>내부망 통신 보안</li></ul></div></div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     SLIDE 10 — OpenAI Codex 역할
+═══════════════════════════════════════════════ -->
+<section data-background-color="#ffffff">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <h2>OpenAI Codex 역할</h2>
+    <p class="subtitle">크롤러 개발 · 프론트엔드 · 검색 연동</p>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:0 40px;">
+    <div class="card" style="height:300px;">
+      <div class="card-header" style="background:var(--navy);font-size:0.75em;padding:12px 14px;">⚙️ 웹 크롤러 DAG</div>
+      <div class="card-body"><ul><li>사이트별 수집 로직 구현</li><li>날짜/포맷 파싱 개선 반복</li><li>Airflow DAG 파일 작성</li></ul></div>
+    </div>
+    <div class="card" style="height:300px;">
+      <div class="card-header" style="background:var(--purple);font-size:0.75em;padding:12px 14px;">🖥️ Frontend 개발</div>
+      <div class="card-body"><ul><li>community-web 대부분 구현</li><li>검색 UI/UX 개선</li><li>페이지네이션 개선</li><li>반응형 레이아웃</li></ul></div>
+    </div>
+    <div class="card" style="height:300px;">
+      <div class="card-header" style="background:#E11D48;font-size:0.75em;padding:12px 14px;">🔍 검색 연동</div>
+      <div class="card-body"><ul><li>Elasticsearch 쿼리 연동</li><li>Term extract 옵션 구현</li><li>검색 품질 반복 개선</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     SLIDE 11 — 작업 흐름
+═══════════════════════════════════════════════ -->
+<section data-background-color="#ffffff">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <h2>작업 흐름</h2>
+    <p class="subtitle">프롬프트 → 설계 → 구현 → 반복 개선</p>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:0 40px;">
+    <div class="step-card" style="background:var(--navy)">
+      <div class="step-num">1</div>
+      <div class="step-title">큰 그림<br>설계</div>
+      <div class="step-desc">서버별 역할 분담<br>CLAUDE.md로<br>세션 분리</div>
+    </div>
+    <div class="step-card" style="background:var(--blue)">
+      <div class="step-num">2</div>
+      <div class="step-title">VPN<br>구성</div>
+      <div class="step-desc">Tailscale로<br>서버 간<br>보안 통신</div>
+    </div>
+    <div class="step-card" style="background:var(--purple)">
+      <div class="step-num">3</div>
+      <div class="step-title">인프라<br>구축</div>
+      <div class="step-desc">Claude Code<br>K8s manifest<br>배포 자동화</div>
+    </div>
+    <div class="step-card" style="background:var(--green)">
+      <div class="step-num">4</div>
+      <div class="step-title">DAG<br>개발</div>
+      <div class="step-desc">Codex가<br>크롤러<br>로직 구현</div>
+    </div>
+    <div class="step-card" style="background:var(--accent);color:#000">
+      <div class="step-num" style="color:#000">5</div>
+      <div class="step-title" style="color:#000;border-top-color:rgba(0,0,0,0.2)">Frontend</div>
+      <div class="step-desc" style="color:#333">Codex가<br>웹 UI<br>구현</div>
+    </div>
+    <div class="step-card" style="background:#E11D48">
+      <div class="step-num">6</div>
+      <div class="step-title">반복<br>개선</div>
+      <div class="step-desc">오류 수정<br>품질 향상<br>UI 개선</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     SLIDE 12 — 반복적 개선
+═══════════════════════════════════════════════ -->
+<section data-background-color="#ffffff">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <h2>반복적 개선</h2>
+    <p class="subtitle">Codex와의 지속적 프롬프팅으로 품질 향상</p>
+  </div>
+  <div style="padding:0 40px;">
+    <div class="ba-row">
+      <div class="ba-label" style="background:var(--blue)">데이터<br>수집</div>
+      <div class="ba-box ba-before"><span class="ba-tag">Before</span>일부 사이트 파싱 실패<br>날짜 포맷 불일치</div>
+      <div style="text-align:center;font-size:1.2em;color:var(--gray)">→</div>
+      <div class="ba-box ba-after"><span class="ba-tag">After</span>사이트별 맞춤 파서<br>정확한 날짜 수집</div>
+    </div>
+    <div class="ba-row">
+      <div class="ba-label" style="background:var(--purple)">UI /<br>UX</div>
+      <div class="ba-box ba-before"><span class="ba-tag">Before</span>기본적인 레이아웃<br>별도 Modal 검색창</div>
+      <div style="text-align:center;font-size:1.2em;color:var(--gray)">→</div>
+      <div class="ba-box ba-after"><span class="ba-tag">After</span>화면 꽉 차는 디자인<br>인라인 검색창</div>
+    </div>
+    <div class="ba-row">
+      <div class="ba-label" style="background:var(--green)">검색<br>품질</div>
+      <div class="ba-box ba-before"><span class="ba-tag">Before</span>단순 키워드 검색</div>
+      <div style="text-align:center;font-size:1.2em;color:var(--gray)">→</div>
+      <div class="ba-box ba-after"><span class="ba-tag">After</span>Term extract 옵션<br>페이지네이션 개선</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     SLIDE 13 — Secret 관리
+═══════════════════════════════════════════════ -->
+<section data-background-color="#ffffff">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <h2>Secret 관리</h2>
+    <p class="subtitle">API 키와 민감 정보를 안전하게 처리</p>
+  </div>
+  <div style="padding:0 40px;">
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header" style="background:var(--blue)">🔐 원칙</div>
+      <div class="card-body">
+        <ul>
+          <li>중요한 API 키는 사람이 직접 <code>kubectl secret create</code> 로 입력</li>
+          <li>Claude Code는 명령어 템플릿만 제공 — 실제 값은 입력하지 않음</li>
+          <li>저장된 Secret은 파이프로 콘솔 비노출 재사용</li>
+          <li>각 서비스별 Secret 분리 관리 (Airflow / ES / Redis / GitHub)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="code-block">
+<span class="cmt"># 재사용 예시: 콘솔에 노출되지 않고 Secret 파이프 전달</span>
+<span class="cmd">kubectl create secret generic</span> api-key \
+  <span class="kw">--from-literal</span>=key=$(<span class="cmd">kubectl get secret</span> existing -o jsonpath=<span style="color:#F59E0B">'{.data.key}'</span> | base64 -d)
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     SLIDE 14 — 마무리
+═══════════════════════════════════════════════ -->
+<section data-background-color="#0F172A">
+  <div class="closing-slide">
+    <div class="top-bar"></div>
+    <div class="slide-header" style="border-bottom-color:rgba(255,255,255,0.1);margin-bottom:20px;">
+      <h2 style="color:#fff !important;">정리</h2>
+    </div>
+    <div style="padding:0 40px;">
+      <div class="summary-row"><span class="icon">🤖</span> Claude Code가 인프라 설계·구축·자동화를 담당</div>
+      <div class="summary-row"><span class="icon">💡</span> Codex가 크롤러·프론트엔드·검색 연동을 개발</div>
+      <div class="summary-row"><span class="icon">🏠</span> k3s 기반 Homelab에 전체 스택 Self-hosted 운용</div>
+      <div class="summary-row"><span class="icon">🔄</span> 프롬프트 기반 반복 개선으로 품질 지속 향상</div>
+      <div class="summary-row">
+        <span class="icon">🔗</span>
+        <a href="https://beobe.amolant.net" target="_blank" style="color:var(--lblue);">beobe.amolant.net</a>&nbsp;에서 지금 바로 확인 가능
+      </div>
+    </div>
+    <div class="bottom-bar"></div>
+  </div>
+</section>
+
+</div><!-- .slides -->
+</div><!-- .reveal -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.js"></script>
+<script>
+Reveal.initialize({
+  hash: true,
+  slideNumber: true,
+  transition: 'slide',
+  transitionSpeed: 'fast',
+  controls: true,
+  progress: true,
+  center: false,
+  width: 1280,
+  height: 720,
+  margin: 0,
+  minScale: 0.2,
+  maxScale: 2.0,
+  plugins: []
+});
+</script>
+</body>
+</html>
